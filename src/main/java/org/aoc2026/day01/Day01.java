@@ -27,6 +27,7 @@ public class Day01 {
         InputStream inputStream = Day01.class.getClassLoader().getResourceAsStream(INPUT_FILE_NAME);
         List<Long> ids = new ArrayList<>();
 
+        assert inputStream != null;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
             String line;
             while ((line = reader.readLine()) != null) {
