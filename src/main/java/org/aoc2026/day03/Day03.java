@@ -1,6 +1,7 @@
 package org.aoc2026.day03;
 
 import org.aoc2026.utils.PointLong;
+import org.aoc2026.utils.tuple.Tuple2;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -22,9 +23,10 @@ public class Day03 {
         solvePartTwo();
     }
 
-    private static HashSet<PointLong> getInput() throws IOException {
+    private static Tuple2<HashSet<PointLong>, PointLong> getInput() throws IOException {
         InputStream inputStream = Day03.class.getClassLoader().getResourceAsStream(INPUT_FILE_NAME);
         HashSet<PointLong> input = new HashSet<>();
+        PointLong max = new PointLong(-1, -1);
         long row = 0;
 
         assert inputStream != null;
@@ -34,41 +36,52 @@ public class Day03 {
                 long column = 0;
                 for (char character : line.toCharArray()) {
                     if (character == '#') {
-                        input.add(new PointLong(column, row));
+                        PointLong tree = new PointLong(column, row);
+                        input.add(tree);
+                        max = tree;
                     }
                     column++;
                 }
                 row++;
             }
         }
-        return input;
+        return new Tuple2<>(input, max);
     }
 
     private static void solvePartOne() throws IOException {
-        HashSet<PointLong> input = getInput();
+        Tuple2<HashSet<PointLong>, PointLong> input = getInput();
         long solution =  0;
-        for (PointLong tree : input) {
-            solution += countSquaresDownRight(tree, input);
+        for (PointLong tree : input.x()) {
+            solution += countSquaresFromTop(tree, input, true);
         }
 
         System.out.printf("The solution to part one is %s.%n", solution);
     }
 
-    private static long countSquaresDownRight(PointLong topLeftTree, HashSet<PointLong> input) {
+    private static void solvePartTwo() throws IOException {
+        Tuple2<HashSet<PointLong>, PointLong> input = getInput();
+        long solution =  0;
+        for (PointLong tree : input.x()) {
+            solution += countSquaresFromTop(tree, input, false);
+        }
+
+        System.out.printf("The solution to part two is %s.%n", solution);
+    }
+
+    private static long countSquaresFromTop(PointLong topTree, Tuple2<HashSet<PointLong>, PointLong> input, boolean isPartOne) {
+        HashSet<PointLong> trees = input.x();
+        PointLong max = input.y();
         long count = 0;
-        List<PointLong> topRightTrees = input.stream().filter(tree -> tree.x() > topLeftTree.x() && tree.y() == topLeftTree.y()).toList();
-        for (PointLong topRightTree : topRightTrees) {
-            if (input.contains(new PointLong(topLeftTree.x(), topLeftTree.y() + topRightTree.x() - topLeftTree.x())) && input.contains(new PointLong(topRightTree.x(), topRightTree.y() + topRightTree.x() - topLeftTree.x()))) {
-                count++;
+
+        for (long skew = 0; skew <= (isPartOne ? 0 : max.y() - topTree.y()); skew++) {
+            long finalSkew = skew;
+            List<PointLong> rightTrees = trees.stream().filter(tree -> tree.x() > topTree.x() && tree.y() == topTree.y() + finalSkew).toList();
+            for (PointLong rightTree : rightTrees) {
+                if (trees.contains(new PointLong(topTree.x() - finalSkew, topTree.y() + rightTree.x() - topTree.x())) && trees.contains(new PointLong(rightTree.x() - finalSkew, rightTree.y() + rightTree.x() - topTree.x()))) {
+                    count++;
+                }
             }
         }
         return count;
-    }
-
-    private static void solvePartTwo() throws IOException {
-        HashSet<PointLong> input = getInput();
-        long solution =  0;
-
-        System.out.printf("The solution to part two is %s.%n", solution);
     }
 }
