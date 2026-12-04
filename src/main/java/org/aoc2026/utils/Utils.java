@@ -16,6 +16,12 @@ public class Utils {
         return result;
     }
 
+    public static String replaceCharAtIndex(String oldString, int index, char newChar) {
+        char[] charArray = oldString.toCharArray();
+        charArray[index] = newChar;
+        return String.valueOf(charArray);
+    }
+
     public static Set<Long> getFactors(long n) {
         Set<Long> factors = new HashSet<>();
         int step = n % 2 == 0 ? 1 : 2;
