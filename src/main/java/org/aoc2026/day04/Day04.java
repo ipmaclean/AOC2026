@@ -82,8 +82,8 @@ public class Day04 {
 
     private static void solvePartTwo() throws IOException {
         List<String> input = getInput();
-        long solution =  0;
+        String longBarcode = String.join("", input);
 
-        System.out.printf("The solution to part two is %s.%n", solution);
+        System.out.printf("The solution to part two is %s.%n", findShortestInstructionLength(longBarcode));
     }
 }
