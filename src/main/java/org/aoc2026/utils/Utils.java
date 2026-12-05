@@ -57,4 +57,28 @@ public class Utils {
             data.removeLast();
         }
     }
+
+    public static <T> List<List<T>> findCombinationsOfSizeRWithRepeats(List<T> values, int r) {
+        List<List<T>> result = new ArrayList<>();
+        // To store current combination
+        List<T> data = new ArrayList<>();
+        combinationUtilWithRepeats(r, data, result, values);
+        return result;
+    }
+
+    private static <T> void combinationUtilWithRepeats(int r, List<T> data, List<List<T>> result, List<T> values) {
+        int n = values.size();
+        // If size of current combination is r
+        if (data.size() == r) {
+            result.add(new ArrayList<>(data));
+            return;
+        }
+
+        for (int i = 0; i < n; i++) {
+            data.add(values.get(i));
+            combinationUtilWithRepeats(r, data, result, values);
+            // Backtrack to find other combinations
+            data.removeLast();
+        }
+    }
 }
