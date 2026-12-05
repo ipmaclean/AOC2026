@@ -4,9 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -47,7 +45,7 @@ public class Day05 {
             List<List<String>> combinationsOfSizeI = findCombinationsOfSizeRWithRepeats(input, i);
             groupsOfInstructions = Stream.concat(groupsOfInstructions.stream(), combinationsOfSizeI.stream()).toList();
         }
-        List<Long> solutions = new ArrayList<>();
+        Set<Long> solutions = new HashSet<>();
         for (List<String> instructions : groupsOfInstructions) {
             long innerSolution = 0;
             for (String instruction : instructions) {
@@ -55,7 +53,7 @@ public class Day05 {
             }
             solutions.add(innerSolution);
         }
-        System.out.printf("The solution to part one is %s.%n", solutions.stream().distinct().mapToLong(x -> x).sum());
+        System.out.printf("The solution to part one is %s.%n", solutions.stream().mapToLong(x -> x).sum());
     }
 
     public static long performInstruction(long value, String instruction) {
@@ -101,8 +99,22 @@ public class Day05 {
 
     private static void solvePartTwo() throws IOException {
         List<String> input = getInput();
-        long solution =  0;
 
-        System.out.printf("The solution to part two is %s.%n", solution);
+        HashSet<Long> possibleNumbers = new HashSet<>();
+        possibleNumbers.add(0L);
+        Queue<Long> nextNumbers = new LinkedList<>();
+        nextNumbers.add(0L);
+        while (!nextNumbers.isEmpty()) {
+            long nextNumber = nextNumbers.remove();
+            for (String instruction : input) {
+                long result = performInstruction(nextNumber, instruction);
+                if (Long.toString(result).length() < 5 && !possibleNumbers.contains(result)) {
+                    possibleNumbers.add(result);
+                    nextNumbers.add(result);
+                }
+            }
+        }
+
+        System.out.printf("The solution to part two is %s.%n", possibleNumbers.stream().mapToLong(x -> x).sum());
     }
 }
