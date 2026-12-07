@@ -80,29 +80,48 @@ public class Day06 {
 
     private static void solvePartTwo() throws IOException {
         HashMap<Integer, Set<Integer>> input = getInput();
-        HashMap<Integer, PointLong> coordinatesMap = new HashMap<>();
 
         int[] cornerNodes = input.entrySet().stream().filter(x -> x.getValue().size() == 2).map(Map.Entry::getKey).mapToInt(x -> x).toArray();
-        // Fiddled with this start corner and the startingCoord/coordIterator order for the adjacent nodes below until the known lights were a simple shift different
-        int cornerNode = cornerNodes[2];
-        coordinatesMap.put(cornerNode, new PointLong(0, 0));
+        List<PointLong> basicOrthogonalCoords = List.of(new PointLong(1, 0), new PointLong(0, 1));
+        // Could have probably done this neatly by assuming it's a linear transformation and solving a matrix equation
+        // But instead we are trying all 8 orientations and seeing which one ends up as a simple translation of the correct coordinates
+        for (int i = 0; i < 8; i++) {
+            HashMap<Integer, PointLong> coordinatesMap = new HashMap<>();
+            int cornerNode = cornerNodes[i / 2];
+            coordinatesMap.put(cornerNode, new PointLong(0, 0));
 
-        // find next diagonal node
-        int nextDiagonal = jumpDiagonally(input, cornerNode, Set.of(), 1);
-        jumpDiagonallyAndMapCoords(input, coordinatesMap, cornerNode, new PointLong(0, 0), Set.of());
+            // find next diagonal node
+            int nextDiagonal = jumpDiagonally(input, cornerNode, Set.of(), 1);
+            jumpDiagonallyAndMapCoords(input, coordinatesMap, cornerNode, new PointLong(0, 0), Set.of());
 
-        var connectedNodes = input.get(cornerNode).stream().filter(x -> x != nextDiagonal).mapToInt(x -> x).toArray();
+            var connectedNodes = input.get(cornerNode).stream().filter(x -> x != nextDiagonal).mapToInt(x -> x).toArray();
 
-        mapDiagonals(input, coordinatesMap, connectedNodes[0], new PointLong(1, 0), new PointLong(1, 0), Set.of(cornerNode));
-        mapDiagonals(input, coordinatesMap, connectedNodes[1], new PointLong(0, 1), new PointLong(0, 1), Set.of(cornerNode));
+            mapDiagonals(input, coordinatesMap, connectedNodes[0], basicOrthogonalCoords.get(i % 2), basicOrthogonalCoords.get(i % 2), Set.of(cornerNode));
+            mapDiagonals(input, coordinatesMap, connectedNodes[1], basicOrthogonalCoords.get((i + 1) % 2), basicOrthogonalCoords.get((i + 1) % 2), Set.of(cornerNode));
 
-//        System.out.printf("The coord of light with ID 1 is (%s, %s).%n", coordinatesMap.get(1).x(), coordinatesMap.get(1).y());
-//        System.out.printf("The coord of light with ID 2 is (%s, %s).%n", coordinatesMap.get(2).x(), coordinatesMap.get(2).y());
-//        System.out.printf("The coord of light with ID 3 is (%s, %s).%n", coordinatesMap.get(3).x(), coordinatesMap.get(3).y());
-//        System.out.printf("The coord of light with ID 2026 is (%s, %s).%n", coordinatesMap.get(2026).x(), coordinatesMap.get(2026).y());
+            HashMap<Integer, PointLong> coordinatesWithCorrectOrientation = new HashMap<>();
+            coordinatesWithCorrectOrientation.put(1, new PointLong(47, 30));
+            coordinatesWithCorrectOrientation.put(2, new PointLong(29, 59));
+            coordinatesWithCorrectOrientation.put(3, new PointLong(56, 35));
+            long xDiff = 0;
+            long yDiff = 0;
+            boolean foundSolution = true;
+            for (int j = 1; j <= 3; j++) {
+                long newXDiff = coordinatesWithCorrectOrientation.get(j).x() - coordinatesMap.get(j).x();
+                long newYDiff = coordinatesWithCorrectOrientation.get(j).y() - coordinatesMap.get(j).y();
+                if (j != 1 && (xDiff != newXDiff || yDiff != newYDiff)) {
+                    foundSolution = false;
+                    break;
+                }
+                xDiff = newXDiff;
+                yDiff = newYDiff;
+            }
 
-        // Manually examined the above and worked out the x and y shifts - this is very much not a general solution
-        System.out.printf("The solution to part two is %s,%s.%n", coordinatesMap.get(2026).x() + 20, coordinatesMap.get(2026).y() + 26);
+            if (foundSolution) {
+                System.out.printf("The solution to part two is %s,%s.%n", coordinatesMap.get(2026).x() + xDiff, coordinatesMap.get(2026).y() + yDiff);
+                break;
+            }
+        }
     }
 
     private static int jumpDiagonally(HashMap<Integer, Set<Integer>> input, int startNode, Set<Integer> nodesToIgnore, int jumpsNeeded) {
