@@ -1,16 +1,23 @@
 package org.aoc2026.Day07;
 
+import com.google.ortools.Loader;
+import com.google.ortools.linearsolver.MPConstraint;
+import com.google.ortools.linearsolver.MPObjective;
+import com.google.ortools.linearsolver.MPSolver;
+import com.google.ortools.linearsolver.MPVariable;
 import org.aoc2026.utils.PointLong;
+import org.aoc2026.utils.tuple.Tuple2;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import static org.aoc2026.utils.Utils.toSingleton;
 
 public class Day07 {
 
@@ -25,9 +32,9 @@ public class Day07 {
         solvePartTwo();
     }
 
-    private static HashMap<String, Instruction> getInput() throws IOException {
+    private static List<Instruction> getInput() throws IOException {
         InputStream inputStream = Day07.class.getClassLoader().getResourceAsStream(INPUT_FILE_NAME);
-        HashMap<String, Instruction> input = new HashMap<>();
+        List<Instruction> input = new ArrayList<>();
         Pattern namePattern = Pattern.compile("[A-Z]+");
         Pattern numberPattern = Pattern.compile("[-+]?\\d+");
 
@@ -46,8 +53,7 @@ public class Day07 {
                     coords.add(Long.parseLong(numberMatcher.group()));
                 }
                 if (line.contains("at")) {
-                    input.put(
-                            names.getFirst(),
+                    input.add(
                             new Instruction(
                                     names.getFirst(),
                                     new PointLong(
@@ -58,8 +64,7 @@ public class Day07 {
                     );
                 }
                 else if (line.contains("from")) {
-                    input.put(
-                            names.get(0),
+                    input.add(
                             new Instruction(
                                     names.get(0),
                                     new PointLong(
@@ -71,8 +76,7 @@ public class Day07 {
                     );
                 }
                 else if (line.contains("between")) {
-                    input.put(
-                            names.get(0),
+                    input.add(
                             new Instruction(
                                     names.get(0),
                                     names.get(1),
@@ -89,14 +93,14 @@ public class Day07 {
     }
 
     private static void solvePartOne() throws IOException {
-        HashMap<String, Instruction> input = getInput();
+        List<Instruction> input = getInput();
         PointLong solution =  getCoordinates("SHOVEL", input);
 
         System.out.printf("The solution to part one is %s,%s.%n", solution.x(), solution.y());
     }
 
-    private static PointLong getCoordinates(String name, HashMap<String, Instruction> input) {
-        Instruction instruction = input.get(name);
+    private static PointLong getCoordinates(String name, List<Instruction> input) {
+        Instruction instruction = input.stream().filter(x -> x.getName().equals(name)).collect(toSingleton());
         return switch (instruction.getType()) {
             case COORDINATE     -> instruction.getCoord();
             case TRANSLATION    -> {
@@ -114,14 +118,74 @@ public class Day07 {
                         (nextPoint1.y() + nextPoint2.y()) / 2
                 );
             }
-            default -> throw new IllegalStateException("Invalid InstrcutionType: " + instruction.getType());
         };
     }
 
     private static void solvePartTwo() throws IOException {
-        HashMap<String, Instruction> input = getInput();
-        long solution =  0;
+        Loader.loadNativeLibraries();
+        MPSolver solver = MPSolver.createSolver("SCIP");
+        if (solver == null) {
+            throw new RuntimeException("SCIP solver unavailable.");
+        }
 
-        System.out.printf("The solution to part two is %s.%n", solution);
+        List<Instruction> input = getInput();
+        HashMap<String, MPVariable> variables = new HashMap<>();
+
+        for (Instruction instruction : input) {
+            switch (instruction.getType()) {
+                case COORDINATE -> {
+                    Tuple2<MPConstraint, MPConstraint> constraint = setConstraint(solver, instruction.getCoord());
+                    setVariable(variables, solver, constraint, instruction, Instruction::getName, 1);
+                }
+                case TRANSLATION ->  {
+                    Tuple2<MPConstraint, MPConstraint> constraint = setConstraint(solver, instruction.getCoord());
+                    setVariable(variables, solver, constraint, instruction, Instruction::getName, 1);
+                    setVariable(variables, solver, constraint, instruction, Instruction::getReference1, -1);
+                }
+                case BETWEEN -> {
+                    Tuple2<MPConstraint, MPConstraint> constraint = setConstraint(solver, new PointLong(0, 0));
+                    setVariable(variables, solver, constraint, instruction, Instruction::getName, 2);
+                    setVariable(variables, solver, constraint, instruction, Instruction::getReference1, -1);
+                    setVariable(variables, solver, constraint, instruction, Instruction::getReference2, -1);
+                }
+            }
+        }
+        MPObjective objective = solver.objective();
+        objective.setCoefficient(variables.get("X_x"), 1);
+        objective.setCoefficient(variables.get("X_y"), 1);
+        objective.setMaximization();
+
+        final MPSolver.ResultStatus resultStatus = solver.solve();
+        if (resultStatus == MPSolver.ResultStatus.OPTIMAL) {
+            System.out.printf("The solution to part two is %s,%s.%n", (int) variables.get("X_x").solutionValue(), (int) variables.get("X_y").solutionValue());
+        }
+    }
+
+    private static Tuple2<MPConstraint, MPConstraint> setConstraint(MPSolver solver, PointLong pointLong) {
+        MPConstraint xConstraint = solver.makeConstraint((double) pointLong.x(), (double) pointLong.x());
+        MPConstraint yConstraint = solver.makeConstraint((double) pointLong.y(), (double) pointLong.y());
+        return new Tuple2<>(xConstraint, yConstraint);
+    }
+
+    private static void setVariable (
+            HashMap<String, MPVariable> variables,
+            MPSolver solver,
+            Tuple2<MPConstraint, MPConstraint> constraint,
+            Instruction instruction,
+            Function<Instruction, String> nameGetter,
+            double coefficient) {
+
+        String name = nameGetter.apply(instruction);
+
+        MPVariable xVariable = variables.computeIfAbsent(
+                name + "_x",
+                key -> solver.makeIntVar(0, MPSolver.infinity(), key)
+        );
+        MPVariable yVariable = variables.computeIfAbsent(
+                name + "_y",
+                key -> solver.makeIntVar(0, MPSolver.infinity(), key)
+        );
+        constraint.x().setCoefficient(xVariable, coefficient);
+        constraint.y().setCoefficient(yVariable, coefficient);
     }
 }
