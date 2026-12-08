@@ -55,8 +55,25 @@ public class Day08 {
 
     private static void solvePartTwo() throws IOException {
         Tuple3<String, Integer, Integer> input = getInput();
-        long solution =  0;
+        String seed = input.x();
+        long passwordStart = 100_000_000_000_000L + (long) input.y();
+        int passwordLength = input.z();
 
-        System.out.printf("The solution to part two is %s.%n", solution);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < passwordLength; i++) {
+            sb.append(findCharAtIndex(seed, passwordStart + i - 1));
+        }
+
+        System.out.printf("The solution to part two is %s.%n", sb);
+    }
+
+    private static char findCharAtIndex(String seed, long index) {
+        long shiftedIndex = index - seed.length();
+        if (shiftedIndex < 0) {
+            return seed.charAt((int) index);
+        }
+        long withinStep = (long) (Math.floor(Math.sqrt(8.0 * shiftedIndex + 1) - 1) / 2);
+        long firstIndexOfStep = (withinStep * (withinStep + 1)) / 2;
+        return findCharAtIndex(seed, 2 * withinStep - (shiftedIndex - firstIndexOfStep));
     }
 }
