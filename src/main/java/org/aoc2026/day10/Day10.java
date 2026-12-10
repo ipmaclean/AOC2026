@@ -63,35 +63,39 @@ public class Day10 {
                     .map(Map.Entry::getKey)
                     .toList();
             for (PointLong startingPosition : startingPositions) {
-                Set<PointLong> visitedCoords = new HashSet<>();
-                Queue<Tuple2<PointLong, Long>> coordsToVisit = new ArrayDeque<>();
-                coordsToVisit.add(new Tuple2<>(startingPosition, 0L));
-                visitedCoords.add(startingPosition);
-                while (!coordsToVisit.isEmpty()) {
-                    Tuple2<PointLong, Long> currentState = coordsToVisit.remove();
-                    PointLong currentCoord = currentState.x();
-                    long currentInstructionCount = currentState.y();
-
-                    if (map.get(currentCoord) == 'S') {
-                        mapSolution += currentInstructionCount;
-                        break;
-                    }
-                    for (PointLong adjacentUnitVector : ADJACENT_UNIT_VECTORS) {
-                        PointLong nextCoord = new PointLong(
-                                currentCoord.x() + adjacentUnitVector.x(),
-                                currentCoord.y() + adjacentUnitVector.y()
-                        );
-                        if (map.get(nextCoord) != '#' && !visitedCoords.contains(nextCoord)) {
-                            coordsToVisit.add(new Tuple2<>(nextCoord, currentInstructionCount + 1));
-                            visitedCoords.add(nextCoord);
-                        }
-                    }
-                }
+                mapSolution += getDistanceToShelter(map, startingPosition);
             }
             solution *= mapSolution;
         }
 
         System.out.printf("The solution to part one is %s.%n", solution);
+    }
+
+    private static long getDistanceToShelter(HashMap<PointLong, Character> map, PointLong startingPosition) {
+        Set<PointLong> visitedCoords = new HashSet<>();
+        Queue<Tuple2<PointLong, Long>> coordsToVisit = new ArrayDeque<>();
+        coordsToVisit.add(new Tuple2<>(startingPosition, 0L));
+        visitedCoords.add(startingPosition);
+        while (!coordsToVisit.isEmpty()) {
+            Tuple2<PointLong, Long> currentState = coordsToVisit.remove();
+            PointLong currentCoord = currentState.x();
+            long currentInstructionCount = currentState.y();
+
+            if (map.get(currentCoord) == 'S') {
+                return currentInstructionCount;
+            }
+            for (PointLong adjacentUnitVector : ADJACENT_UNIT_VECTORS) {
+                PointLong nextCoord = new PointLong(
+                        currentCoord.x() + adjacentUnitVector.x(),
+                        currentCoord.y() + adjacentUnitVector.y()
+                );
+                if (map.get(nextCoord) != '#' && !visitedCoords.contains(nextCoord)) {
+                    coordsToVisit.add(new Tuple2<>(nextCoord, currentInstructionCount + 1));
+                    visitedCoords.add(nextCoord);
+                }
+            }
+        }
+        throw new IllegalStateException();
     }
 
     private static void solvePartTwo() throws IOException {
@@ -103,15 +107,20 @@ public class Day10 {
                     .filter(x -> x.getValue() == '@')
                     .map(Map.Entry::getKey)
                     .toList();
-
+            List<Long> distancesToShelters = new ArrayList<>();
+            for (PointLong startingPosition : startingPositions) {
+                distancesToShelters.add(getDistanceToShelter(map, startingPosition));
+            }
 
             Set<RobotCoords> visitedRobotCoords = new HashSet<>();
-            Queue<Tuple2<RobotCoords, Long>> coordsToVisit = new ArrayDeque<>();
-            coordsToVisit.add(new Tuple2<>(new RobotCoords(startingPositions), 0L));
-            visitedRobotCoords.add(new RobotCoords(startingPositions));
+            Queue<Tuple2<RobotCoords, Long>> coordsToVisit = new PriorityQueue<>(new RobotCoordsComparator());
+            coordsToVisit.add(new Tuple2<>(new RobotCoords(startingPositions, distancesToShelters), 0L));
             while (!coordsToVisit.isEmpty()) {
                 Tuple2<RobotCoords, Long> currentState = coordsToVisit.remove();
                 RobotCoords currentRobotCoords = currentState.x();
+                if (!visitedRobotCoords.add(currentRobotCoords)) {
+                    continue;
+                }
                 long currentInstructionCount = currentState.y();
 
                 if (currentRobotCoords.getCoords().stream().filter(coord -> map.get(coord) == 'S').count() == currentRobotCoords.getCoords().size()) {
@@ -127,20 +136,21 @@ public class Day10 {
                         );
                         if (map.get(nextCoord) == '#') {
                             nextCoords.add(currentCoord);
-                        }
-                        else {
+                        } else {
                             nextCoords.add(nextCoord);
                         }
                     }
-                    RobotCoords nextRobotCoords = new RobotCoords(nextCoords);
+                    List<Long> nextDistancesToShelters = new ArrayList<>();
+                    for (PointLong nextCoord : nextCoords) {
+                        nextDistancesToShelters.add(getDistanceToShelter(map, nextCoord));
+                    }
+                    RobotCoords nextRobotCoords = new RobotCoords(nextCoords, nextDistancesToShelters);
                     if (!visitedRobotCoords.contains(nextRobotCoords)) {
                         coordsToVisit.add(new Tuple2<>(nextRobotCoords, currentInstructionCount + 1));
-                        visitedRobotCoords.add(nextRobotCoords);
                     }
                 }
             }
         }
-
         System.out.printf("The solution to part two is %s.%n", solution);
     }
 }

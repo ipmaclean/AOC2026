@@ -10,9 +10,16 @@ import java.util.Objects;
 public class RobotCoords {
 
     private final List<PointLong> coords;
+    private final List<Long> distancesToShelters;
 
     public RobotCoords(List<PointLong> coords) {
         this.coords = coords;
+        distancesToShelters = null;
+    }
+
+    public RobotCoords(List<PointLong> coords, List<Long> distancesToShelters) {
+        this.coords = coords;
+        this.distancesToShelters = distancesToShelters;
     }
 
     @Override
