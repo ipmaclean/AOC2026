@@ -11,7 +11,7 @@ import java.util.*;
 
 public class Day10 {
 
-    private static final String INPUT_FILE_NAME = "day10/example.txt";
+    private static final String INPUT_FILE_NAME = "day10/input.txt";
 
     private static final List<PointLong> ADJACENT_UNIT_VECTORS = List.of(
             new PointLong(1, 0),
@@ -96,7 +96,50 @@ public class Day10 {
 
     private static void solvePartTwo() throws IOException {
         List<HashMap<PointLong, Character>> input = getInput();
-        long solution = 0;
+        long solution = 1;
+
+        for (HashMap<PointLong, Character> map : input) {
+            List<PointLong> startingPositions = map.entrySet().stream()
+                    .filter(x -> x.getValue() == '@')
+                    .map(Map.Entry::getKey)
+                    .toList();
+
+
+            Set<RobotCoords> visitedRobotCoords = new HashSet<>();
+            Queue<Tuple2<RobotCoords, Long>> coordsToVisit = new ArrayDeque<>();
+            coordsToVisit.add(new Tuple2<>(new RobotCoords(startingPositions), 0L));
+            visitedRobotCoords.add(new RobotCoords(startingPositions));
+            while (!coordsToVisit.isEmpty()) {
+                Tuple2<RobotCoords, Long> currentState = coordsToVisit.remove();
+                RobotCoords currentRobotCoords = currentState.x();
+                long currentInstructionCount = currentState.y();
+
+                if (currentRobotCoords.getCoords().stream().filter(coord -> map.get(coord) == 'S').count() == currentRobotCoords.getCoords().size()) {
+                    solution *= currentInstructionCount;
+                    break;
+                }
+                for (PointLong adjacentUnitVector : ADJACENT_UNIT_VECTORS) {
+                    List<PointLong> nextCoords = new ArrayList<>();
+                    for (PointLong currentCoord : currentRobotCoords.getCoords()) {
+                        PointLong nextCoord = new PointLong(
+                                currentCoord.x() + adjacentUnitVector.x(),
+                                currentCoord.y() + adjacentUnitVector.y()
+                        );
+                        if (map.get(nextCoord) == '#') {
+                            nextCoords.add(currentCoord);
+                        }
+                        else {
+                            nextCoords.add(nextCoord);
+                        }
+                    }
+                    RobotCoords nextRobotCoords = new RobotCoords(nextCoords);
+                    if (!visitedRobotCoords.contains(nextRobotCoords)) {
+                        coordsToVisit.add(new Tuple2<>(nextRobotCoords, currentInstructionCount + 1));
+                        visitedRobotCoords.add(nextRobotCoords);
+                    }
+                }
+            }
+        }
 
         System.out.printf("The solution to part two is %s.%n", solution);
     }
